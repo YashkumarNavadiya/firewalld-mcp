@@ -22,9 +22,29 @@ TOOLS: list[dict[str, Any]] = [
     _tool("firewalld_status", "Check firewall-cmd availability and daemon state", {}),
     _tool(
         "firewalld_ops",
-        "Manage firewalld: list_all_zones, get_active_zones, list_ports, list_services, add_port, remove_port, reload",
+        "Manage firewalld: list_all_zones, get_active_zones, get_default_zone, set_default_zone, list_ports, list_services, list_rich_rules, add_port, remove_port, add_service, remove_service, add_rich_rule, remove_rich_rule, add_forward_port, query_masquerade, reload",
         {
-            "action": {"type": "string", "enum": ["list_all_zones", "get_active_zones", "list_ports", "list_services", "add_port", "remove_port", "reload"]},
+            "action": {
+                "type": "string",
+                "enum": [
+                    "list_all_zones",
+                    "get_active_zones",
+                    "get_default_zone",
+                    "set_default_zone",
+                    "list_ports",
+                    "list_services",
+                    "list_rich_rules",
+                    "add_port",
+                    "remove_port",
+                    "add_service",
+                    "remove_service",
+                    "add_rich_rule",
+                    "remove_rich_rule",
+                    "add_forward_port",
+                    "query_masquerade",
+                    "reload",
+                ],
+            },
             "params": {"type": "object", "default": {}},
         },
         ["action"],
@@ -55,23 +75,44 @@ def _dispatch_tool(name: str, args: dict[str, Any]) -> Any:
         act = args["action"]
         p = args.get("params", {})
         zone_args = [f"--zone={p['zone']}"] if p.get("zone") else []
+        perm_args = ["--permanent"] if p.get("permanent") else []
         if act == "list_all_zones":
             return {"zones": _run_fw(["--list-all-zones"])}
         if act == "get_active_zones":
             return {"active_zones": _run_fw(["--get-active-zones"])}
+        if act == "get_default_zone":
+            return {"default_zone": _run_fw(["--get-default-zone"])}
+        if act == "set_default_zone":
+            if not p.get("confirm"):
+                raise ValueError("set_default_zone requires params.confirm=true")
+            return {"output": _run_fw([f"--set-default-zone={p['zone']}"])}
         if act == "list_ports":
             return {"ports": _run_fw([*zone_args, "--list-ports"]).split()}
         if act == "list_services":
             return {"services": _run_fw([*zone_args, "--list-services"]).split()}
+        if act == "list_rich_rules":
+            return {"rich_rules": _run_fw([*zone_args, "--list-rich-rules"]).splitlines()}
+        if act == "query_masquerade":
+            return {"masquerade": _run_fw([*zone_args, "--query-masquerade"])}
         if act in ("add_port", "remove_port"):
             if not p.get("confirm"):
                 raise ValueError(f"{act} requires params.confirm=true")
-            port_proto = str(p["port"])  # e.g. "8080/tcp"
             flag = "--add-port" if act == "add_port" else "--remove-port"
-            cmd = [*zone_args, f"{flag}={port_proto}"]
-            if p.get("permanent"):
-                cmd.append("--permanent")
-            return {"output": _run_fw(cmd), "port": port_proto}
+            return {"output": _run_fw([*zone_args, *perm_args, f"{flag}={p['port']}"])}
+        if act in ("add_service", "remove_service"):
+            if not p.get("confirm"):
+                raise ValueError(f"{act} requires params.confirm=true")
+            flag = "--add-service" if act == "add_service" else "--remove-service"
+            return {"output": _run_fw([*zone_args, *perm_args, f"{flag}={p['service']}"])}
+        if act in ("add_rich_rule", "remove_rich_rule"):
+            if not p.get("confirm"):
+                raise ValueError(f"{act} requires params.confirm=true")
+            flag = "--add-rich-rule" if act == "add_rich_rule" else "--remove-rich-rule"
+            return {"output": _run_fw([*zone_args, *perm_args, f"{flag}={p['rule']}"])}
+        if act == "add_forward_port":
+            if not p.get("confirm"):
+                raise ValueError("add_forward_port requires params.confirm=true")
+            return {"output": _run_fw([*zone_args, *perm_args, f"--add-forward-port={p['spec']}"])}
         if act == "reload":
             return {"output": _run_fw(["--reload"])}
         raise ValueError(f"Unknown action: {act}")
@@ -84,7 +125,7 @@ def handle_rpc_request(req: dict[str, Any]) -> dict[str, Any] | None:
     if method == "notifications/initialized":
         return None
     if method == "initialize":
-        return {"jsonrpc": "2.0", "id": req_id, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "prompts": {}, "resources": {}}, "serverInfo": {"name": "firewalld-mcp", "version": "0.1.0"}}}
+        return {"jsonrpc": "2.0", "id": req_id, "result": {"protocolVersion": "2024-11-05", "capabilities": {"tools": {}, "prompts": {}, "resources": {}}, "serverInfo": {"name": "firewalld-mcp", "version": "0.2.0"}}}
     if method == "tools/list":
         return {"jsonrpc": "2.0", "id": req_id, "result": {"tools": TOOLS}}
     if method == "prompts/list":
