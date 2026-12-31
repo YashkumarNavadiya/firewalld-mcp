@@ -11,44 +11,52 @@ from typing import Any
 logger = logging.getLogger("firewalld_mcp")
 
 
-def _tool(name: str, description: str, properties: dict[str, Any], required: list[str] | None = None) -> dict[str, Any]:
-    schema: dict[str, Any] = {"type": "object", "properties": properties}
-    if required:
-        schema["required"] = required
-    return {"name": name, "description": description, "inputSchema": schema}
-
-
 TOOLS: list[dict[str, Any]] = [
-    _tool("firewalld_status", "Check firewall-cmd availability and daemon state", {}),
-    _tool(
-        "firewalld_ops",
-        "Manage firewalld: list_all_zones, get_active_zones, get_default_zone, set_default_zone, list_ports, list_services, list_rich_rules, add_port, remove_port, add_service, remove_service, add_rich_rule, remove_rich_rule, add_forward_port, query_masquerade, reload",
-        {
-            "action": {
-                "type": "string",
-                "enum": [
-                    "list_all_zones",
-                    "get_active_zones",
-                    "get_default_zone",
-                    "set_default_zone",
-                    "list_ports",
-                    "list_services",
-                    "list_rich_rules",
-                    "add_port",
-                    "remove_port",
-                    "add_service",
-                    "remove_service",
-                    "add_rich_rule",
-                    "remove_rich_rule",
-                    "add_forward_port",
-                    "query_masquerade",
-                    "reload",
-                ],
+    {
+        "name": "firewalld_status",
+        "description": "Check firewall-cmd availability and daemon state",
+        "inputSchema": {
+            "type": "object",
+            "properties": {}
+        }
+    },
+    {
+        "name": "firewalld_ops",
+        "description": "Manage firewalld: list_all_zones, get_active_zones, get_default_zone, set_default_zone, list_ports, list_services, list_rich_rules, add_port, remove_port, add_service, remove_service, add_rich_rule, remove_rich_rule, add_forward_port, query_masquerade, reload",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "list_all_zones",
+                        "get_active_zones",
+                        "get_default_zone",
+                        "set_default_zone",
+                        "list_ports",
+                        "list_services",
+                        "list_rich_rules",
+                        "add_port",
+                        "remove_port",
+                        "add_service",
+                        "remove_service",
+                        "add_rich_rule",
+                        "remove_rich_rule",
+                        "add_forward_port",
+                        "query_masquerade",
+                        "reload"
+                    ]
+                },
+                "params": {
+                    "type": "object",
+                    "default": {}
+                }
             },
-            "params": {"type": "object", "default": {}},
-        },
-        ["action"],
-    ),
+            "required": [
+                "action"
+            ]
+        }
+    }
 ]
 
 
