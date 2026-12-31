@@ -16,5 +16,10 @@ dependencies = []
 [project.scripts]
 firewalld-mcp = "firewalld_mcp.server:main"
 
+[project.urls]
+Homepage = "https://mcprush.com/yashkumarnavadiya/firewalld-mcp"
+Repository = "https://github.com/YashkumarNavadiya/firewalld-mcp"
+Issues = "https://github.com/YashkumarNavadiya/firewalld-mcp/issues"
+
 [tool.setuptools.packages.find]
 where = ["src"]
