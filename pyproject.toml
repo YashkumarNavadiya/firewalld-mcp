@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "firewalld-mcp"
-version = "0.3.0"
+version = "0.3.1"
 description = "Token-efficient, zero-dependency Model Context Protocol (MCP) server for firewalld (zones, ports, services, rich rules)"
 readme = "README.md"
 requires-python = ">=3.10"
